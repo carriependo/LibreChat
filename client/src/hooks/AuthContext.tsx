@@ -61,6 +61,7 @@ import { resetChatFilterSessionAtom } from '~/components/Conversations/chatFilte
 import { TAuthConfig, TUserContext, TAuthContext, TResError } from '~/common';
 import { resetFacetsAtom } from '~/components/Conversations/facets';
 import { isPublicRoute, appBasePath } from '~/Providers/themeCache';
+import { clearVisitor, identifyVisitor } from '~/lib/pendo';
 import { resetMCPStateAtom } from '~/store/mcp';
 import Retry from '~/components/Auth/Retry';
 import useLocalize from './useLocalize';
@@ -279,6 +280,7 @@ const AuthContextProvider = ({
   const { mutate: logoutMutate } = useLogoutUserMutation({
     onSuccess: (data) => {
       clearLogoutPending();
+      clearVisitor();
       if (data.redirect) {
         /** data.redirect is the IdP's end_session_endpoint URL: an absolute URL generated
          * server-side from trusted IdP metadata (not user input), so isSafeRedirect is bypassed.
@@ -301,6 +303,7 @@ const AuthContextProvider = ({
     onError: (error) => {
       /** The refresh cookie may have survived; keep this browser signed out until it is gone. */
       markLogoutPending();
+      clearVisitor();
       endSession();
       doSetError((error as Error).message);
       setUserContext({
@@ -379,12 +382,21 @@ const AuthContextProvider = ({
     markLogoutPending();
     logoutRetriedRef.current = true;
     retryPendingLogout();
+    clearVisitor();
     clearAuthenticationForRedirect();
     setIsAuthReady(true);
     navigate(buildLoginRedirectUrl());
   }, [setUserContext, clearAuthenticationForRedirect, navigate]);
 
   const userQuery = useGetUserQuery({ enabled: !!(token ?? '') });
+
+  /** Every sign-in path (login, 2FA, silent refresh, user refetch) settles here. */
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) {
+      return;
+    }
+    identifyVisitor(user);
+  }, [isAuthenticated, user]);
 
   /** Returns the wait for a logout retry in flight, so the form stays submitting until then. */
   const login = useCallback(
