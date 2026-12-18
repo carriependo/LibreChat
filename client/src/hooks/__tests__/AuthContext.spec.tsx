@@ -104,6 +104,7 @@ jest.mock('~/data-provider', () => ({
     isError: false,
     error: null,
   })),
+  useUserTermsQuery: jest.fn(() => ({ data: undefined })),
   useGetRole: jest.fn(() => ({ data: null })),
   endPullRequestSession: jest.fn(() => mockEndPullRequestSession()),
   clearTitleGenerationState: jest.fn(() => mockClearTitleGenerationState()),

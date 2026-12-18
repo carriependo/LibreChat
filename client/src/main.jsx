@@ -8,6 +8,10 @@ import './style.css';
 import './mobile.css';
 import { ApiErrorBoundaryProvider } from './hooks/ApiErrorBoundaryContext';
 import { clearTTSCache } from './utils/ttscache';
+import { start } from './lib/pendo';
+
+/** Boots the Novus by Pendo agent once per page, before anything renders. */
+start();
 
 /** Read-aloud audio lives in memory now; drop what earlier versions persisted to disk. */
 void clearTTSCache();

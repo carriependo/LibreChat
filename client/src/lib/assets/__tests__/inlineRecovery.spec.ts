@@ -231,6 +231,21 @@ describe('index.html runtime chunk recovery', () => {
     );
   });
 
+  it('does not reload when the Novus by Pendo agent fails to load', () => {
+    const script = (src: string) => ({ tagName: 'SCRIPT', src, getAttribute: () => null });
+
+    const agent = createRecoveryHarness();
+    agent.listeners.error({
+      target: script('https://cdn.pendo-dev.pendo-dev.com/agent/static/app-key/pendo.js'),
+    });
+    expect(agent.fakeWindow.location.reload).not.toHaveBeenCalled();
+    expect(agent.fakeWindow.__lcRumQueue?.map((event) => event.type)).toContain('asset-load-error');
+
+    const entry = createRecoveryHarness();
+    entry.listeners.error({ target: script('http://localhost/assets/index-Ab12.js') });
+    expect(entry.fakeWindow.location.reload).toHaveBeenCalledTimes(1);
+  });
+
   it('ignores non-chunk rejections while preserving dynamic-import recovery', () => {
     const plainString = createRecoveryHarness();
     plainString.listeners.unhandledrejection({ reason: 'ReferenceError: Spinner is not defined' });

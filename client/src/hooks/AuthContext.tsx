@@ -56,12 +56,14 @@ import {
   setPullRequestSessionOwner,
   useLogoutUserMutation,
   useRefreshTokenMutation,
+  useUserTermsQuery,
 } from '~/data-provider';
 import { resetChatFilterSessionAtom } from '~/components/Conversations/chatFilters';
 import { TAuthConfig, TUserContext, TAuthContext, TResError } from '~/common';
 import { resetFacetsAtom } from '~/components/Conversations/facets';
 import { isPublicRoute, appBasePath } from '~/Providers/themeCache';
 import { resetMCPStateAtom } from '~/store/mcp';
+import { clear, identify } from '~/lib/pendo';
 import Retry from '~/components/Auth/Retry';
 import useLocalize from './useLocalize';
 import useTimeout from './useTimeout';
@@ -315,6 +317,7 @@ const AuthContextProvider = ({
 
   const logout = useCallback(
     (redirect?: string) => {
+      clear();
       clearPostLoginRedirect();
       clearTwoFactorSetupToken();
       if (redirect) {
@@ -375,6 +378,7 @@ const AuthContextProvider = ({
   const signInAgain = useCallback(() => {
     /** A Retry that succeeded just before this click queued a sign-in; it must not run after. */
     setUserContext.cancel();
+    clear();
     signInRequiredRef.current = true;
     markLogoutPending();
     logoutRetriedRef.current = true;
@@ -385,6 +389,16 @@ const AuthContextProvider = ({
   }, [setUserContext, clearAuthenticationForRedirect, navigate]);
 
   const userQuery = useGetUserQuery({ enabled: !!(token ?? '') });
+  /** Reads the terms status Root fetches, without requesting it here. */
+  const { data: terms } = useUserTermsQuery({ enabled: false });
+
+  /** Every sign-in path (login, silent refresh, enrollment) settles here with the user. */
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) {
+      return;
+    }
+    identify(user, terms);
+  }, [isAuthenticated, user, terms]);
 
   /** Returns the wait for a logout retry in flight, so the form stays submitting until then. */
   const login = useCallback(
