@@ -62,6 +62,7 @@ import { TAuthConfig, TUserContext, TAuthContext, TResError } from '~/common';
 import { resetFacetsAtom } from '~/components/Conversations/facets';
 import { isPublicRoute, appBasePath } from '~/Providers/themeCache';
 import { resetMCPStateAtom } from '~/store/mcp';
+import { identify, clear } from '~/lib/pendo';
 import Retry from '~/components/Auth/Retry';
 import useLocalize from './useLocalize';
 import useTimeout from './useTimeout';
@@ -315,6 +316,7 @@ const AuthContextProvider = ({
 
   const logout = useCallback(
     (redirect?: string) => {
+      clear();
       clearPostLoginRedirect();
       clearTwoFactorSetupToken();
       if (redirect) {
@@ -375,6 +377,7 @@ const AuthContextProvider = ({
   const signInAgain = useCallback(() => {
     /** A Retry that succeeded just before this click queued a sign-in; it must not run after. */
     setUserContext.cancel();
+    clear();
     signInRequiredRef.current = true;
     markLogoutPending();
     logoutRetriedRef.current = true;
@@ -577,6 +580,14 @@ const AuthContextProvider = ({
     doSetError,
     endSession,
   ]);
+
+  /** Identifies the signed-in user, again whenever their profile changes. */
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) {
+      return;
+    }
+    identify(user);
+  }, [isAuthenticated, user]);
 
   useEffect(() => {
     const handleTokenUpdate = (event: CustomEvent<string>) => {

@@ -8,9 +8,13 @@ import './style.css';
 import './mobile.css';
 import { ApiErrorBoundaryProvider } from './hooks/ApiErrorBoundaryContext';
 import { clearTTSCache } from './utils/ttscache';
+import { transforms } from './lib/pendo';
 
 /** Read-aloud audio lives in memory now; drop what earlier versions persisted to disk. */
 void clearTTSCache();
+
+/** Starts the Pendo agent once, as an anonymous visitor; sign-in identifies the user. */
+window.pendo?.initialize({ visitor: { id: '' }, location: { transforms } });
 
 const container = document.getElementById('root');
 const root = createRoot(container);
