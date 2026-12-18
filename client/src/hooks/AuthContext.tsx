@@ -63,6 +63,7 @@ import { resetFacetsAtom } from '~/components/Conversations/facets';
 import { isPublicRoute, appBasePath } from '~/Providers/themeCache';
 import { resetMCPStateAtom } from '~/store/mcp';
 import Retry from '~/components/Auth/Retry';
+import { clearPendo } from '~/lib/pendo';
 import useLocalize from './useLocalize';
 import useTimeout from './useTimeout';
 import store from '~/store';
@@ -317,6 +318,7 @@ const AuthContextProvider = ({
     (redirect?: string) => {
       clearPostLoginRedirect();
       clearTwoFactorSetupToken();
+      clearPendo();
       if (redirect) {
         logoutRedirectRef.current = redirect;
       }
@@ -376,6 +378,7 @@ const AuthContextProvider = ({
     /** A Retry that succeeded just before this click queued a sign-in; it must not run after. */
     setUserContext.cancel();
     signInRequiredRef.current = true;
+    clearPendo();
     markLogoutPending();
     logoutRetriedRef.current = true;
     retryPendingLogout();
